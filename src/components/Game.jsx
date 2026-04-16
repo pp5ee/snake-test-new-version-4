@@ -29,6 +29,7 @@ const Game = ({ snakeType, onScoreUpdate, onGameOver }) => {
   const [score, setScore] = useState(0);
   const [pendingDirection, setPendingDirection] = useState(DIRECTIONS.RIGHT);
   const [deathAnimation, setDeathAnimation] = useState(false);
+  const [scorePopup, setScorePopup] = useState(null); // For visual feedback
 
   // Initialize AI snakes
   const initializeAISnakes = useCallback(() => {
@@ -115,8 +116,18 @@ const Game = ({ snakeType, onScoreUpdate, onGameOver }) => {
       });
     });
 
-    // Draw player snake
-    const playerColors = deathAnimation ? { head: '#666', body: '#888', border: '#444' } : colors;
+    // Draw player snake with death animation effect
+    let playerColors = colors;
+    if (deathAnimation) {
+      // Pulsing red effect during death
+      const pulse = Math.sin(time / 50) > 0;
+      playerColors = {
+        head: pulse ? '#ff0000' : '#ff4444',
+        body: pulse ? '#cc0000' : '#aa0000',
+        border: '#660000',
+      };
+    }
+
     snake.body.forEach((segment, index) => {
       const isHead = index === 0;
       ctx.fillStyle = isHead ? playerColors.head : playerColors.body;
@@ -131,7 +142,19 @@ const Game = ({ snakeType, onScoreUpdate, onGameOver }) => {
       ctx.fill();
       ctx.stroke();
     });
-  }, [snake, aiSnakes, food, snakeType, deathAnimation]);
+
+    // Draw score popup for visual feedback
+    if (scorePopup) {
+      const age = time - scorePopup.timestamp;
+      const opacity = Math.max(0, 1 - age / 500);
+      const offsetY = age / 5;
+
+      ctx.fillStyle = `rgba(76, 175, 80, ${opacity})`;
+      ctx.font = 'bold 14px Arial';
+      ctx.textAlign = 'center';
+      ctx.fillText(`+${scorePopup.value}`, scorePopup.x + cellSize / 2, scorePopup.y - offsetY);
+    }
+  }, [snake, aiSnakes, food, snakeType, deathAnimation, scorePopup]);
 
   // Game loop using requestAnimationFrame for smooth 60fps
   useEffect(() => {
@@ -178,6 +201,9 @@ const Game = ({ snakeType, onScoreUpdate, onGameOver }) => {
             setScore(newScore);
             onScoreUpdate?.(newScore);
             setFood(createFood());
+            // Show score popup for visual feedback
+            setScorePopup({ x: food.x * CELL_SIZE, y: food.y * CELL_SIZE, value: 10, timestamp: Date.now() });
+            setTimeout(() => setScorePopup(null), 500);
             return grownSnake;
           }
 
