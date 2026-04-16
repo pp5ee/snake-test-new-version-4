@@ -94,23 +94,16 @@ export const createFood = () => ({
   y: Math.floor(Math.random() * GRID_SIZE),
 });
 
-export const canMoveTo = (snake, direction, newHead) => {
-  const oppositeDirection = {
-    UP: 'DOWN',
-    DOWN: 'UP',
-    LEFT: 'RIGHT',
-    RIGHT: 'LEFT',
-  };
+export const canMoveTo = (snake, direction) => {
+  // Prevent 180-degree turn - cannot go directly opposite to current direction
+  const isOpposite = (
+    (snake.direction.x === 1 && direction.x === -1) ||
+    (snake.direction.x === -1 && direction.x === 1) ||
+    (snake.direction.y === 1 && direction.y === -1) ||
+    (snake.direction.y === -1 && direction.y === 1)
+  );
 
-  const currentDir = Object.entries(DIRECTIONS).find(
-    ([, val]) => val.x === snake.direction.x && val.y === snake.direction.y
-  )?.[0];
-
-  const newDir = Object.entries(DIRECTIONS).find(
-    ([, val]) => val.x === direction.x && val.y === direction.y
-  )?.[0];
-
-  return currentDir !== oppositeDirection[newDir];
+  return !isOpposite;
 };
 
 export const moveSnake = (snake) => {
@@ -141,7 +134,7 @@ export const moveAISnake = (snake, playerSnake, otherAISnakes, food) => {
 
   // Filter out opposite direction (can't do 180 turn)
   const validDirections = possibleDirections.filter(dir =>
-    canMoveTo(snake, dir, null)
+    canMoveTo(snake, dir)
   );
 
   // Score each direction

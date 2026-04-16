@@ -133,61 +133,74 @@ const Game = ({ snakeType, onScoreUpdate, onGameOver }) => {
     });
   }, [snake, aiSnakes, food, snakeType, deathAnimation]);
 
-  // Game loop
+  // Game loop using requestAnimationFrame for smooth 60fps
   useEffect(() => {
     if (gameState !== 'playing') {
       if (gameLoopRef.current) {
-        clearInterval(gameLoopRef.current);
+        cancelAnimationFrame(gameLoopRef.current);
         gameLoopRef.current = null;
       }
       draw();
       return;
     }
 
-    const gameLoop = setInterval(() => {
-      setSnake((prevSnake) => {
-        // Apply pending direction
-        let newDirection = pendingDirection;
-        if (canMoveTo(prevSnake, pendingDirection, null)) {
-          newDirection = pendingDirection;
-        } else {
-          newDirection = prevSnake.direction;
-        }
+    let lastUpdateTime = 0;
+    const GAME_SPEED = 150; // ms between updates
 
-        const movedSnake = {
-          ...prevSnake,
-          direction: newDirection,
-        };
+    const gameLoop = (timestamp) => {
+      if (!lastUpdateTime) lastUpdateTime = timestamp;
 
-        const newSnake = moveSnake(movedSnake);
+      const elapsed = timestamp - lastUpdateTime;
 
-        // Check food collision
-        if (checkFoodCollision(newSnake, food)) {
-          const grownSnake = growSnake(newSnake);
-          const newScore = score + 10;
-          setScore(newScore);
-          onScoreUpdate?.(newScore);
-          setFood(createFood());
-          return grownSnake;
-        }
+      if (elapsed >= GAME_SPEED) {
+        lastUpdateTime = timestamp;
 
-        return newSnake;
-      });
+        setSnake((prevSnake) => {
+          // Apply pending direction with proper 180-degree turn prevention
+          let newDirection = pendingDirection;
+          if (canMoveTo(prevSnake, pendingDirection)) {
+            newDirection = pendingDirection;
+          } else {
+            newDirection = prevSnake.direction;
+          }
 
-      // Move AI snakes
-      setAiSnakes((prevAISnakes) => {
-        return prevAISnakes.map((aiSnake) => {
-          const otherAISnakes = prevAISnakes.filter(s => s.id !== aiSnake.id);
-          return moveAISnake(aiSnake, snake, otherAISnakes, food);
+          const movedSnake = {
+            ...prevSnake,
+            direction: newDirection,
+          };
+
+          const newSnake = moveSnake(movedSnake);
+
+          // Check food collision
+          if (checkFoodCollision(newSnake, food)) {
+            const grownSnake = growSnake(newSnake);
+            const newScore = score + 10;
+            setScore(newScore);
+            onScoreUpdate?.(newScore);
+            setFood(createFood());
+            return grownSnake;
+          }
+
+          return newSnake;
         });
-      });
-    }, 150);
 
-    gameLoopRef.current = gameLoop;
+        // Move AI snakes
+        setAiSnakes((prevAISnakes) => {
+          return prevAISnakes.map((aiSnake) => {
+            const otherAISnakes = prevAISnakes.filter(s => s.id !== aiSnake.id);
+            return moveAISnake(aiSnake, snake, otherAISnakes, food);
+          });
+        });
+      }
+
+      gameLoopRef.current = requestAnimationFrame(gameLoop);
+    };
+
+    gameLoopRef.current = requestAnimationFrame(gameLoop);
 
     return () => {
       if (gameLoopRef.current) {
-        clearInterval(gameLoopRef.current);
+        cancelAnimationFrame(gameLoopRef.current);
       }
     };
   }, [gameState, food, score, pendingDirection, snake, aiSnakes, onScoreUpdate, draw]);

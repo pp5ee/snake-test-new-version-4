@@ -31,7 +31,7 @@ const ScoreBoard = ({ currentScore }) => {
           <p className="no-records">No records yet</p>
         ) : (
           <ul>
-            {history.slice(0, 5).map((record, index) => (
+            {history.slice(0, 10).map((record, index) => (
               <li key={index}>
                 <span className="history-score">{record.score}</span>
                 <span className="history-date">{formatDate(record.date)}</span>
